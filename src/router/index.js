@@ -92,6 +92,24 @@ const routes = [
     }
   },
   {
+    path: '/action_map',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'ActionMap',
+        component: () => import('@/views/ad/action_map.vue')
+      }
+    ],
+    props: {
+      menuIndex: 'action-map'
+    },
+    meta: {
+      title: '回传配置',
+      permission: 'up_down_action:list'
+    }
+  },
+  {
     path: '/ad_channel',
     component: Layout,
     children: [

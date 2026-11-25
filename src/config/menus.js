@@ -118,6 +118,13 @@ export const menus = [
         path: '/honor_supplement',
         permission: 'honor_supplement:list',
         prefixes: ['/honor_supplement']
+      },
+      {
+        index: 'action-map',
+        title: '回传配置',
+        path: '/action_map',
+        permission: 'up_down_action:list',
+        prefixes: ['/action_map']
       }
     ]
   },

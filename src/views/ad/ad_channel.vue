@@ -218,6 +218,48 @@
         </el-form-item>
 
       </el-form>
+      <div class="action-map-block">
+        <div class="action-map-title">回传映射</div>
+        <div class="action-map-meta">
+          渠道 {{ channel_app_modify_form.channel_id }}
+          / 应用 {{ channel_app_modify_form.app_id }}
+          / 客户 {{ channel_app_modify_form.customer_id || '兜底' }}
+        </div>
+        <div v-if="mapHint" class="action-map-hint">{{ mapHint }}</div>
+        <template v-else>
+          <el-table :data="mapRows" size="mini" empty-text="暂无映射">
+            <el-table-column label="预算行为" min-width="180">
+              <template #default="scope">
+                <el-select v-model="scope.row.source_action" filterable size="mini" placeholder="预算行为" style="width: 100%">
+                  <el-option
+                    v-for="item in budgetActions"
+                    :key="item.action_type"
+                    :label="actionLabel(item.action_name, item.action_type)"
+                    :value="item.action_type"/>
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="媒体行为" min-width="180">
+              <template #default="scope">
+                <el-select v-model="scope.row.media_action" filterable size="mini" placeholder="媒体行为" style="width: 100%">
+                  <el-option
+                    v-for="item in mediaActions"
+                    :key="item.action_type"
+                    :label="actionLabel(item.action_name, item.action_type)"
+                    :value="item.action_type"/>
+                  <el-option label="不回传" :value="noCallback"/>
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="80" align="center">
+              <template #default="scope">
+                <el-button type="text" @click="mapRows.splice(scope.$index, 1)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-button class="action-map-add" plain @click="addMapRow">+ 添加映射</el-button>
+        </template>
+      </div>
 
       <span slot="footer" class="dialog-footer">
         <el-button @click="modifyDialogVisible = false">取消</el-button>
@@ -231,6 +273,9 @@
 
 <script>
   import {fetchAdChannelPickInfo, pageListAdChannel, saveAdChannelInfo} from "@/api/ad-data";
+  import {listChannelActionMap, saveChannelActionMap} from "@/api/action-map";
+
+  const NO_CALLBACK = '__NO__'
 
   export default {
     name: "ad_data",
@@ -326,6 +371,11 @@
         },
         // 渠道-客户-应用回调率
         media_conversion_rate_list: [40, 50, 60, 70, 80],
+        mapHint: '',
+        mapRows: [],
+        budgetActions: [],
+        mediaActions: [],
+        noCallback: NO_CALLBACK,
         // currentEditField: ''
       }
     },
@@ -387,6 +437,39 @@
           rate_min_limit_num: row.customer_rate_min_limit_num ? row.customer_rate_min_limit_num : 10
         }
         this.modifyDialogVisible = true;
+        this.loadChannelActionMap()
+      },
+      actionLabel(name, code) {
+        if (!code) {
+          return name || ''
+        }
+        return (name || code) + '（' + code + '）'
+      },
+      addMapRow() {
+        this.mapRows.push({source_action: '', media_action: ''})
+      },
+      loadChannelActionMap() {
+        this.mapHint = ''
+        this.mapRows = []
+        this.budgetActions = []
+        this.mediaActions = []
+        listChannelActionMap({
+          channel_id: this.channel_app_modify_form.channel_id,
+          app_id: this.channel_app_modify_form.app_id,
+          customer_id: this.channel_app_modify_form.customer_id || ''
+        }).then(res => {
+          if (res.data.code !== 0) {
+            this.mapHint = res.data.message || '没有对应监测链接'
+            return
+          }
+          const data = res.data.data || {}
+          this.budgetActions = data.budget_actions || []
+          this.mediaActions = data.media_actions || []
+          this.mapRows = (data.rows || []).map(row => ({
+            source_action: row.source_action,
+            media_action: row.callback === 0 ? NO_CALLBACK : row.target_action
+          }))
+        })
       },
       closeChannelAppModify() {
         this.modifyDialogVisible = false;
@@ -438,7 +521,36 @@
               }
               this.$set(this.tableData, index, newRow)
             }
-            this.closeChannelAppModify();
+            if (this.mapHint) {
+              this.closeChannelAppModify();
+              return
+            }
+            const invalid = this.mapRows.some(row => !row.source_action || !row.media_action)
+            if (invalid) {
+              this.$message.error('请补全回传映射')
+              return
+            }
+            const sources = this.mapRows.map(row => row.source_action)
+            if (new Set(sources).size !== sources.length) {
+              this.$message.error('同一客户的预算行为不能重复')
+              return
+            }
+            saveChannelActionMap({
+              channel_id: this.channel_app_modify_form.channel_id,
+              app_id: this.channel_app_modify_form.app_id,
+              customer_id: this.channel_app_modify_form.customer_id || '',
+              rows: this.mapRows.map(row => ({
+                source_action: row.source_action,
+                target_action: row.media_action === NO_CALLBACK ? '' : row.media_action,
+                callback: row.media_action === NO_CALLBACK ? 0 : 1
+              }))
+            }).then(mapRes => {
+              if (mapRes.data.code !== 0) {
+                this.$message.error(mapRes.data.message || '回传映射保存失败')
+                return
+              }
+              this.closeChannelAppModify();
+            })
           }
         );
       },
@@ -634,7 +746,32 @@
     padding-top: 10px;
   }
 
-  .page-wrapper {
+  .action-map-block {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #ebeef5;
+}
+
+.action-map-title {
+  font-weight: 600;
+  color: #1f2329;
+  margin-bottom: 6px;
+}
+
+.action-map-meta,
+.action-map-hint {
+  color: #909399;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.action-map-add {
+  width: 100%;
+  margin-top: 8px;
+  border-style: dashed;
+}
+
+.page-wrapper {
     //position: absolute;
     //bottom: 0;
     margin-top: 20px;
