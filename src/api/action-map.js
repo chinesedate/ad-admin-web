@@ -54,6 +54,22 @@ export function listChannelActionMap(data) {
   })
 }
 
+export function listMediaLinkActionMap(data) {
+  return request({
+    url: '/track/admin/action-map/media-link-options',
+    method: 'post',
+    data
+  })
+}
+
+export function saveMediaLinkActionMap(data) {
+  return request({
+    url: '/track/admin/action-map/media-link-save',
+    method: 'post',
+    data
+  })
+}
+
 export function saveChannelActionMap(data) {
   return request({
     url: '/track/admin/action-map/channel-save',

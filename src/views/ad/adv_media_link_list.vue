@@ -138,11 +138,11 @@
     <el-dialog
       :title="isEdit ? '编辑媒体链接' : '添加媒体链接'"
       :visible.sync="dialogVisible"
-      width="720px"
+      width="800px"
       :close-on-click-modal="false"
       @close="closeDialog">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="150px">
-        <el-form-item v-if="!isEdit" label="预算链接：" prop="adv_link_id">
+      <el-form ref="formRef" :model="form" :rules="formRules" :validate-on-rule-change="false" label-width="150px">
+        <el-form-item v-if="!isEdit" key="adv-link" label="预算链接：" prop="adv_link_id">
           <el-select
             v-model="form.adv_link_id"
             filterable
@@ -155,7 +155,7 @@
               :value="item.value"/>
           </el-select>
         </el-form-item>
-        <el-form-item v-if="!isEdit" label="媒体渠道：" prop="channel_code">
+        <el-form-item v-if="!isEdit" key="media-channel" label="媒体渠道：" prop="channel_code">
           <el-select
             v-model="form.channel_code"
             filterable
@@ -168,7 +168,7 @@
               :value="item.value"/>
           </el-select>
         </el-form-item>
-        <el-form-item v-if="isEdit" label="媒体：">
+        <el-form-item v-if="isEdit" key="media-name" label="媒体：">
           <span>{{ form.channel_name || form.channel_code || '—' }}</span>
         </el-form-item>
         <el-form-item v-if="linkParamHint.length" label="参数字典：">
@@ -247,6 +247,48 @@
             placeholder="选填"/>
         </el-form-item>
       </el-form>
+      <div class="action-map-block">
+        <div class="action-map-title">回传映射</div>
+        <div v-if="isEdit" class="action-map-meta">
+          渠道 {{ form.channel_id }}
+          / 应用 {{ form.app_id }}
+          / 客户 {{ form.customer_id || '兜底' }}
+        </div>
+        <div v-if="mapHint" class="action-map-hint">{{ mapHint }}</div>
+        <template v-else>
+          <el-table :data="mapRows" size="mini" empty-text="暂无映射">
+            <el-table-column label="预算行为" min-width="180">
+              <template #default="scope">
+                <el-select v-model="scope.row.source_action" filterable size="mini" placeholder="预算行为" style="width: 100%">
+                  <el-option
+                    v-for="item in budgetActions"
+                    :key="item.action_type"
+                    :label="actionLabel(item.action_name, item.action_type)"
+                    :value="item.action_type"/>
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="媒体行为" min-width="180">
+              <template #default="scope">
+                <el-select v-model="scope.row.media_action" filterable size="mini" placeholder="媒体行为" style="width: 100%">
+                  <el-option
+                    v-for="item in mediaActions"
+                    :key="item.action_type"
+                    :label="actionLabel(item.action_name, item.action_type)"
+                    :value="item.action_type"/>
+                  <el-option label="不回传" :value="noCallback"/>
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="80" align="center">
+              <template #default="scope">
+                <el-button type="text" @click="mapRows.splice(scope.$index, 1)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-button class="action-map-add" plain @click="addMapRow">+ 添加映射</el-button>
+        </template>
+      </div>
       <span slot="footer" class="dialog-footer">
         <el-button @click="closeDialog">取消</el-button>
         <el-button type="primary" :loading="submitLoading" @click="handleSubmit">保存</el-button>
@@ -303,6 +345,9 @@
     removeMediaLink,
     updateMediaLink
   } from '@/api/ad-data'
+  import {listMediaLinkActionMap, saveMediaLinkActionMap} from '@/api/action-map'
+
+  const NO_CALLBACK = '__NO__'
 
   const MEDIA_AUTO_PARAM_NAMES = ['channel_id', 'customer_id', 'app_id', 'rz_ch', 'CH']
   const DEBUG_MEDIA_CODES = ['mi4', 'honor', 'baidu', 'baidu2', 'huawei', 'youku']
@@ -356,6 +401,11 @@
         linkParamHint: [],
         linkParamFields: [],
         media_conversion_rate_list: [40, 50, 60, 70, 80],
+        mapHint: '',
+        mapRows: [],
+        budgetActions: [],
+        mediaActions: [],
+        noCallback: NO_CALLBACK,
         dialogVisible: false,
         monitorDialogVisible: false,
         monitorRow: null,
@@ -372,11 +422,6 @@
           rate_min_limit_num: 1,
           extra_info: '',
           is_debug: 1
-        },
-        rules: {
-          adv_link_id: [{required: true, message: '请选择预算链接', trigger: 'change'}],
-          channel_code: [{required: true, message: '请选择媒体渠道', trigger: 'change'}],
-          conversion_rate: [{required: true, message: '请填写回调率', trigger: 'change'}]
         }
       }
     },
@@ -387,6 +432,16 @@
       this.listMediaLinks()
     },
     computed: {
+      formRules() {
+        const rules = {
+          conversion_rate: [{required: true, message: '请填写回调率', trigger: 'change'}]
+        }
+        if (!this.isEdit) {
+          rules.adv_link_id = [{required: true, message: '请选择预算链接', trigger: 'change'}]
+          rules.channel_code = [{required: true, message: '请选择媒体渠道', trigger: 'change'}]
+        }
+        return rules
+      },
       monitorDialogTitle() {
         if (!this.monitorRow) {
           return ''
@@ -604,17 +659,25 @@
           rate_min_limit: false,
           rate_min_limit_num: 1,
           extra_info: '',
-          is_debug: 1
+          is_debug: 1,
+          channel_id: '',
+          app_id: '',
+          customer_id: ''
         }
         this.selected_adv_channel_code = ''
         this.add_media_channel_list = []
         this.linkParamHint = []
         this.linkParamFields = []
+        this.mapHint = ''
+        this.mapRows = []
+        this.budgetActions = []
+        this.mediaActions = []
       },
       openAddDialog() {
         this.isEdit = false
         this.resetForm()
         this.dialogVisible = true
+        this.loadMediaLinkMaps()
         this.$nextTick(() => {
           if (this.$refs.formRef) {
             this.$refs.formRef.clearValidate()
@@ -632,9 +695,13 @@
           rate_min_limit: row.rate_min_limit,
           rate_min_limit_num: row.rate_min_limit_num,
           extra_info: row.extra_info || '',
-          is_debug: row.is_debug === 1 ? 1 : 0
+          is_debug: row.is_debug === 1 ? 1 : 0,
+          channel_id: row.channel_id || '',
+          app_id: row.app_id || '',
+          customer_id: row.customer_id || ''
         }
         this.loadLinkParamFields(row.channel_code, row.param_values || [])
+        this.loadMediaLinkMaps()
         this.dialogVisible = true
         this.$nextTick(() => {
           if (this.$refs.formRef) {
@@ -653,12 +720,68 @@
         const selected = this.adv_link_options.find(item => item.value === advLinkId)
         this.selected_adv_channel_code = selected ? selected.channel_code : ''
         this.loadAddMediaChannels(this.selected_adv_channel_code)
+        this.loadMediaLinkMaps()
       },
       handleMediaChannelChange(channelCode) {
         this.loadLinkParamFields(channelCode, [])
         if (this.isDebugMedia(channelCode)) {
           this.form.is_debug = 1
         }
+        this.loadMediaLinkMaps()
+      },
+      actionLabel(name, code) {
+        if (!code) {
+          return name || ''
+        }
+        return (name || code) + '（' + code + '）'
+      },
+      addMapRow() {
+        this.mapRows.push({source_action: '', media_action: ''})
+      },
+      loadMediaLinkMaps() {
+        this.mapHint = ''
+        this.mapRows = []
+        this.budgetActions = []
+        this.mediaActions = []
+        if (!this.isEdit && (!this.form.adv_link_id || !this.form.channel_code)) {
+          this.mapHint = '请先选择预算链接和媒体渠道'
+          return
+        }
+        const query = this.isEdit
+          ? {media_link_id: this.form.id}
+          : {adv_link_id: this.form.adv_link_id, media_channel_code: this.form.channel_code}
+        listMediaLinkActionMap(query).then(res => {
+          const data = (res.data && res.data.data) || {}
+          this.budgetActions = data.budget_actions || []
+          this.mediaActions = data.media_actions || []
+          this.mapRows = (data.rows || []).map(row => ({
+            source_action: row.source_action,
+            media_action: row.callback === 0 ? NO_CALLBACK : row.target_action
+          }))
+          if (!this.budgetActions.length && !this.mediaActions.length) {
+            this.mapHint = '转化配置里还没有可选行为'
+          }
+        }).catch(err => {
+          this.mapHint = err.message || '没有可配置的回传行为'
+        })
+      },
+      mapRowsReady() {
+        if (this.mapHint) {
+          return true
+        }
+        const seen = {}
+        for (const row of this.mapRows) {
+          if (!row.source_action || !row.media_action) {
+            this.$message.warning('请把回传映射填完整')
+            return false
+          }
+          if (seen[row.source_action]) {
+            this.$message.warning('同一预算行为只能配一条')
+            return false
+          }
+          seen[row.source_action] = true
+        }
+        return true
       },
       isDebugMedia(channelCode) {
         return DEBUG_MEDIA_CODES.indexOf(channelCode) >= 0
@@ -689,6 +812,9 @@
             this.$message.warning('请填写必填参数：' + label)
             return
           }
+          if (!this.mapRowsReady()) {
+            return
+          }
           this.submitLoading = true
           const payload = {
             conversion_rate: this.form.conversion_rate,
@@ -710,10 +836,39 @@
               channel_code: this.form.channel_code,
               ...payload
             })
-          request.then(() => {
-            this.$message.success('保存成功')
-            this.closeDialog()
-            this.listMediaLinks()
+          request.then(res => {
+            const saved = (res.data && res.data.data) || {}
+            const skipMap = !!this.mapHint || (!this.isEdit && this.mapRows.length === 0)
+            if (skipMap) {
+              this.$message.success('保存成功')
+              this.closeDialog()
+              this.listMediaLinks()
+              return
+            }
+            const channelId = this.isEdit ? this.form.channel_id : (saved.channel_id || '')
+            const appId = this.isEdit ? this.form.app_id : (saved.app_id || '')
+            const customerId = this.isEdit ? (this.form.customer_id || '') : (saved.customer_id || '')
+            const editing = this.isEdit
+            return saveMediaLinkActionMap({
+              channel_id: channelId,
+              app_id: appId,
+              customer_id: customerId,
+              rows: this.mapRows.map(row => ({
+                source_action: row.source_action,
+                target_action: row.media_action === NO_CALLBACK ? '' : row.media_action,
+                callback: row.media_action === NO_CALLBACK ? 0 : 1
+              }))
+            }).then(() => {
+              this.$message.success('保存成功')
+              this.closeDialog()
+              this.listMediaLinks()
+            }).catch(err => {
+              this.$message.error(err.message || '回传映射保存失败')
+              if (!editing) {
+                this.closeDialog()
+                this.listMediaLinks()
+              }
+            })
           }).catch(err => {
             if (err.code === 10020) {
               this.$confirm('尚未有成功的联调回传，仍要改成正式投放吗？', '切换正式投放', {
@@ -944,6 +1099,31 @@
     color: #606266;
     font-weight: 500;
     margin-bottom: 8px;
+  }
+
+  .action-map-block {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #ebeef5;
+  }
+
+  .action-map-title {
+    font-weight: 600;
+    color: #1f2329;
+    margin-bottom: 6px;
+  }
+
+  .action-map-meta,
+  .action-map-hint {
+    color: #909399;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .action-map-add {
+    width: 100%;
+    margin-top: 8px;
+    border-style: dashed;
   }
 
   .monitor-link-text {
