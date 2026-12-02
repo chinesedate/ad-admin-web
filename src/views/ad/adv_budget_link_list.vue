@@ -128,6 +128,12 @@
         <el-form-item label="应用包名：" prop="pkg_name">
           <el-input v-model="form.pkg_name" maxlength="100" placeholder="选填"/>
         </el-form-item>
+        <el-form-item v-if="form.channel_code === 'fuyao'" label="orderId：" prop="fuyao_order_id">
+          <el-input v-model="form.fuyao_order_id" maxlength="200" placeholder="请输入 orderId"/>
+        </el-form-item>
+        <el-form-item v-if="form.channel_code === 'fuyao'" label="媒体密钥：" prop="fuyao_media_key">
+          <el-input v-model="form.fuyao_media_key" maxlength="200" :placeholder="'默认 ' + fuyaoDefaultMediaKey"/>
+        </el-form-item>
         <el-form-item :label="linkCodeLabel" prop="link_code">
           <el-input v-model="form.link_code" maxlength="500" :placeholder="linkCodePlaceholder" @input="syncMeituanMonitor"/>
         </el-form-item>
@@ -165,7 +171,7 @@
             maxlength="4000"
             type="textarea"
             :rows="2"
-            :readonly="form.channel_code === 'bohai' || form.channel_code === 'meituan'"
+            :readonly="form.channel_code === 'bohai' || form.channel_code === 'meituan' || form.channel_code === 'fuyao'"
             :placeholder="clickLinkPlaceholder"
             @input="syncDerivedLinkCode"/>
         </el-form-item>
@@ -175,7 +181,7 @@
             maxlength="4000"
             type="textarea"
             :rows="2"
-            :readonly="form.channel_code === 'meituan'"
+            :readonly="form.channel_code === 'meituan' || form.channel_code === 'fuyao'"
             :placeholder="showLinkPlaceholder"
             @input="syncDerivedLinkCode"/>
         </el-form-item>
@@ -252,9 +258,12 @@
           wanmob_event_type: 1,
           bohai_pack_id: '',
           junbo_ad_id: '',
-          youdao_developer_id: ''
+          youdao_developer_id: '',
+          fuyao_order_id: '',
+          fuyao_media_key: ''
         },
         youdaoDefaultDeveloperId: '381d8c4cc109487d',
+        fuyaoDefaultMediaKey: 'mk_zHr7eqzrMdOPtIcphOj9L3erhFaFoluF',
         rules: {
           channel_code: [{required: true, message: '请选择广告主', trigger: 'change'}],
           os_type: [{required: true, message: '请选择系统类型', trigger: 'change'}],
@@ -287,6 +296,16 @@
               }
               if (this.form.channel_code === 'meituan' && !(value || '').trim()) {
                 callback(new Error('请输入渠道号'))
+                return
+              }
+              callback()
+            },
+            trigger: 'blur'
+          }],
+          fuyao_order_id: [{
+            validator: (rule, value, callback) => {
+              if (this.form.channel_code === 'fuyao' && !(value || '').trim()) {
+                callback(new Error('请输入orderId'))
                 return
               }
               callback()
@@ -367,6 +386,7 @@
           zhijie: '不填则按 ckey',
           heimi: '不填则按 channel_pkg 或 did',
           juxin: '不填则按 campaign_id',
+          fuyao: '不填则按 orderId',
           ainian: '不填则按 channel_pkg 或 oid',
           juedui: '不填则按 channel_pkg 或 mainsn__channel_id',
           doujing: '不填则按 djMtId 或 djMtId__djPt',
@@ -406,11 +426,17 @@
         if (this.form.channel_code === 'meituan') {
           return '由渠道号自动生成'
         }
+        if (this.form.channel_code === 'fuyao') {
+          return '保存时按 orderId 生成 GET 点击地址'
+        }
         return '保存后将按预算媒体中配置的链接参数校验并解析'
       },
       showLinkPlaceholder() {
         if (this.form.channel_code === 'meituan') {
           return '由渠道号自动生成'
+        }
+        if (this.form.channel_code === 'fuyao') {
+          return '保存时按 orderId 生成 GET 曝光地址'
         }
         return '选填'
       }
@@ -429,6 +455,12 @@
         }
         if (this.form.channel_code === 'bohai' && name === 'packId') {
           return 'packId（由上方监测码自动拼接）'
+        }
+        if (this.form.channel_code === 'fuyao' && name === 'order_id') {
+          return 'order_id（上方填写）'
+        }
+        if (this.form.channel_code === 'fuyao' && name === 'media_key') {
+          return 'media_key（上方填写，默认可改）'
         }
         return `${name}${required ? '（必填）' : ''}`
       },
@@ -961,7 +993,9 @@
           wanmob_event_type: 1,
           bohai_pack_id: '',
           junbo_ad_id: '',
-          youdao_developer_id: ''
+          youdao_developer_id: '',
+          fuyao_order_id: '',
+          fuyao_media_key: ''
         }
         this.linkParamHint = []
       },
@@ -999,6 +1033,14 @@
           }
         } else {
           this.form.youdao_developer_id = ''
+        }
+        if (channelCode === 'fuyao') {
+          if (!(this.form.fuyao_media_key || '').trim()) {
+            this.form.fuyao_media_key = this.fuyaoDefaultMediaKey
+          }
+        } else {
+          this.form.fuyao_order_id = ''
+          this.form.fuyao_media_key = ''
         }
         if (channelCode === 'meituan') {
           this.syncMeituanMonitor()
@@ -1043,6 +1085,12 @@
               ? ((((data.param_values || []).find(item => item.param_name === 'developer_id') || {}).param_value
                 || ((data.param_values || []).find(item => item.param_name === 'did') || {}).param_value
                 || this.youdaoDefaultDeveloperId))
+              : '',
+            fuyao_order_id: data.channel_code === 'fuyao'
+              ? (((data.param_values || []).find(item => item.param_name === 'order_id') || {}).param_value || data.link_code || '')
+              : '',
+            fuyao_media_key: data.channel_code === 'fuyao'
+              ? (((data.param_values || []).find(item => item.param_name === 'media_key') || {}).param_value || this.fuyaoDefaultMediaKey)
               : ''
           }
           this.loadLinkParamHint(data.channel_code)
@@ -1095,6 +1143,10 @@
         }
         if (this.form.channel_code === 'youdao') {
           payload.developer_id = (this.form.youdao_developer_id || '').trim() || this.youdaoDefaultDeveloperId
+        }
+        if (this.form.channel_code === 'fuyao') {
+          payload.order_id = (this.form.fuyao_order_id || '').trim()
+          payload.media_key = (this.form.fuyao_media_key || '').trim() || this.fuyaoDefaultMediaKey
         }
         return payload
       },
