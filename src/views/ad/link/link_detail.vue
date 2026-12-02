@@ -341,7 +341,7 @@
             v-model="item.param_value"
             maxlength="500"
             :style="mediaParamInputStyle(item.param_name)"
-            :placeholder="mediaParamInputPlaceholder(item.param_name)"/>
+            :placeholder="mediaParamInputPlaceholder(item.param_name, media_link_form.channel_code)"/>
         </el-form-item>
         <el-form-item label="回调率：" prop="conversion_rate">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -440,7 +440,7 @@
             v-model="item.param_value"
             maxlength="500"
             :style="mediaParamInputStyle(item.param_name)"
-            :placeholder="mediaParamInputPlaceholder(item.param_name)"/>
+            :placeholder="mediaParamInputPlaceholder(item.param_name, media_link_modify_form.channel_code)"/>
         </el-form-item>
         <el-form-item label="回调率：" prop="conversion_rate">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -534,7 +534,8 @@
     app_key: '应用标识',
     client_id: '客户id',
     corp_id: '广告主标识',
-    adv_id: '广告主id'
+    adv_id: '广告主id',
+    customer_id: '客户id'
   }
 
   // 参数字典展示顺序：adv_id 排在 src_id 上面
@@ -714,7 +715,11 @@
         }
         return null
       },
-      mediaParamInputPlaceholder(paramName) {
+      mediaParamInputPlaceholder(paramName, channelCode) {
+        // 小米4：客户ID（小米账户ID）需手填，用于区分同一预算链接的多个客户
+        if (paramName === 'customer_id' && channelCode === 'mi4') {
+          return '请输入小米账户ID，用于区分同一预算链接的多个客户'
+        }
         if (MEDIA_AUTO_PARAM_NAMES.includes(paramName)) {
           return '留空则根据生成的链接自动填充'
         }
