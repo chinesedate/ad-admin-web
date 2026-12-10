@@ -396,7 +396,7 @@
           funmob: '不填则按 channelId__sign',
           ningzhi: '不填则按点击链接 yyq',
           soul: '不填则按点击链接路径末段数字',
-          jinling: '不填则按点击链接路径末段数字',
+          jinling: '不填则按点击链接 pid（兼容路径末段数字）',
           taqu: '不填则按 tq_gid_tq_pid',
           tianyuemeng: '不填则按 aid_did',
           zhongshi: '不填则按 aid_did',
@@ -574,6 +574,14 @@
         }
         if ((this.form.link_code || '').trim()) {
           return
+        }
+        // 金领新版监测链接的计划ID在 query 的 pid 上，旧版链接在路径末段
+        if (this.form.channel_code === 'jinling') {
+          const pid = this.extractQueryParam(this.form.click_link, 'pid')
+          if (/^\d+$/.test(pid)) {
+            this.form.link_code = pid
+            return
+          }
         }
         const pathId = this.extractPathId(this.form.click_link)
         if (!pathId) {
