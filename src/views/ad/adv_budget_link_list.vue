@@ -406,7 +406,7 @@
           xuanyi: '不填则按点击链接 pid',
           xuchao2: '不填则按点击链接 offer_id',
           xuchao3: '不填则按点击链接 ckey',
-          yanxin: '不填则按点击链接 fid',
+          yanxin: '不填则按点击链接 tf_id',
           keshuo2: '不填则按点击链接 channel_id',
           xuri: '不填则按点击链接 channel',
           youdao: '不填则按点击链接 aid',
@@ -461,6 +461,12 @@
         }
         if (this.form.channel_code === 'fuyao' && name === 'media_key') {
           return 'media_key（上方填写，默认可改）'
+        }
+        if (this.form.channel_code === 'yanxin' && name === 'cid') {
+          return 'cid（点击链接里的渠道id）'
+        }
+        if (this.form.channel_code === 'yanxin' && name === 'tf_id') {
+          return 'tf_id（点击链接里的产品id，作链接标识）'
         }
         return `${name}${required ? '（必填）' : ''}`
       },
@@ -732,11 +738,11 @@
         if ((this.form.link_code || '').trim()) {
           return
         }
-        const fid = this.extractQueryParam(this.form.click_link, 'fid')
-        if (this.isLinkMacro(fid)) {
+        const tfId = this.extractQueryParam(this.form.click_link, 'tf_id')
+        if (this.isLinkMacro(tfId)) {
           return
         }
-        this.form.link_code = fid
+        this.form.link_code = tfId
       },
       syncKeshuo2LinkCode() {
         if (this.form.channel_code !== 'keshuo2') {
