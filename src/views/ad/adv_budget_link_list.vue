@@ -129,7 +129,7 @@
           <el-input v-model="form.pkg_name" maxlength="100" placeholder="选填"/>
         </el-form-item>
         <el-form-item v-if="form.channel_code === 'fuyao'" label="orderId：" prop="fuyao_order_id">
-          <el-input v-model="form.fuyao_order_id" maxlength="200" placeholder="请输入 orderId"/>
+          <el-input v-model="form.fuyao_order_id" maxlength="200" placeholder="请输入 orderId，或粘贴点击链接自动识别" @input="syncFuyaoMonitor"/>
         </el-form-item>
         <el-form-item v-if="form.channel_code === 'fuyao'" label="媒体密钥：" prop="fuyao_media_key">
           <el-input v-model="form.fuyao_media_key" maxlength="200" :placeholder="'默认 ' + fuyaoDefaultMediaKey"/>
@@ -171,7 +171,7 @@
             maxlength="4000"
             type="textarea"
             :rows="2"
-            :readonly="form.channel_code === 'bohai' || form.channel_code === 'meituan' || form.channel_code === 'fuyao'"
+            :readonly="form.channel_code === 'bohai' || form.channel_code === 'meituan'"
             :placeholder="clickLinkPlaceholder"
             @input="syncDerivedLinkCode"/>
         </el-form-item>
@@ -304,11 +304,21 @@
           }],
           fuyao_order_id: [{
             validator: (rule, value, callback) => {
-              if (this.form.channel_code === 'fuyao' && !(value || '').trim()) {
-                callback(new Error('请输入orderId'))
+              if (this.form.channel_code !== 'fuyao') {
+                callback()
                 return
               }
-              callback()
+              if ((value || '').trim()) {
+                callback()
+                return
+              }
+              const fromLink = this.extractQueryParam(this.form.click_link, 'orderId')
+                || this.extractQueryParam(this.form.click_link, 'order_id')
+              if (fromLink && !this.isLinkMacro(fromLink)) {
+                callback()
+                return
+              }
+              callback(new Error('请输入orderId，或粘贴含 orderId 的点击链接'))
             },
             trigger: 'blur'
           }],
@@ -427,7 +437,7 @@
           return '由渠道号自动生成'
         }
         if (this.form.channel_code === 'fuyao') {
-          return '保存时按 orderId 生成 GET 点击地址'
+          return '可粘贴点击链接识别 orderId；不填则保存时按 orderId 生成'
         }
         return '保存后将按预算媒体中配置的链接参数校验并解析'
       },
@@ -457,7 +467,7 @@
           return 'packId（由上方监测码自动拼接）'
         }
         if (this.form.channel_code === 'fuyao' && name === 'order_id') {
-          return 'order_id（上方填写）'
+          return 'order_id（上方填写，或从点击链接识别）'
         }
         if (this.form.channel_code === 'fuyao' && name === 'media_key') {
           return 'media_key（上方填写，默认可改）'
@@ -903,6 +913,44 @@
         this.syncYoyoLinkCode()
         this.syncYunwapLinkCode()
         this.syncYunxunzhidaLinkCode()
+        this.syncFuyaoFromClickLink()
+      },
+      syncFuyaoFromClickLink() {
+        if (this.form.channel_code !== 'fuyao') {
+          return
+        }
+        const orderId = this.extractQueryParam(this.form.click_link, 'orderId')
+          || this.extractQueryParam(this.form.click_link, 'order_id')
+        if (orderId && !this.isLinkMacro(orderId)) {
+          this.form.fuyao_order_id = orderId
+        }
+        const mediaKey = this.extractQueryParam(this.form.click_link, 'mediaKey')
+          || this.extractQueryParam(this.form.click_link, 'media_key')
+        if (mediaKey && !this.isLinkMacro(mediaKey)) {
+          this.form.fuyao_media_key = mediaKey
+        }
+        if ((this.form.link_code || '').trim() || !orderId || this.isLinkMacro(orderId)) {
+          return
+        }
+        this.form.link_code = orderId
+      },
+      syncFuyaoMonitor() {
+        if (this.form.channel_code !== 'fuyao') {
+          return
+        }
+        const orderId = (this.form.fuyao_order_id || '').trim()
+        if (!orderId) {
+          return
+        }
+        const clickLink = (this.form.click_link || '').trim()
+        const generated = 'https://e.hiwap.cn/x/bhv?orderId=' + encodeURIComponent(orderId)
+        if (!clickLink || (clickLink.indexOf('e.hiwap.cn/x/bhv') >= 0 && !this.extractQueryParam(clickLink, 'impId'))) {
+          this.form.click_link = generated
+        }
+        this.form.show_link = 'https://e.hiwap.cn/x/pv?orderId=' + encodeURIComponent(orderId)
+        if (!(this.form.link_code || '').trim()) {
+          this.form.link_code = orderId
+        }
       },
       resolveWanmobFormFields(data) {
         let clickLink = data.click_link || ''
@@ -1059,6 +1107,10 @@
         if (channelCode === 'meituan') {
           this.syncMeituanMonitor()
         }
+        if (channelCode === 'fuyao') {
+          this.syncFuyaoFromClickLink()
+          this.syncFuyaoMonitor()
+        }
         this.syncDerivedLinkCode()
       },
       openAddDialog() {
@@ -1135,6 +1187,10 @@
         }
         if (this.form.channel_code === 'meituan') {
           this.syncMeituanMonitor()
+        }
+        if (this.form.channel_code === 'fuyao') {
+          this.syncFuyaoFromClickLink()
+          this.syncFuyaoMonitor()
         }
         this.syncDerivedLinkCode()
         const payload = {
