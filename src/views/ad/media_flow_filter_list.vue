@@ -468,6 +468,11 @@ export default {
           this.tableData = data.list || []
           this.total = data.total || 0
         }
+        // 过滤规则列是多行内容，行高不固定；刷新数据后需要重算布局，
+        // 否则 fixed=right 的操作列与主表行高/位置不同步，按钮会出现错位
+        this.$nextTick(() => {
+          this.$refs.mediaFlowFilterTable && this.$refs.mediaFlowFilterTable.doLayout()
+        })
       })
     },
     resetForm() {
