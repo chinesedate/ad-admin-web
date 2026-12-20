@@ -354,6 +354,49 @@ export function removeMediaFlowAllocate(id) {
 }
 
 /**
+ * 查询媒体流量过滤配置列表
+ */
+export function pageListMediaFlowFilter(data) {
+  return request({
+    url: '/track/admin/media-flow-filter-list',
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 添加媒体流量过滤配置
+ */
+export function addMediaFlowFilter(data) {
+  return request({
+    url: '/track/admin/media-flow-filter',
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 更新媒体流量过滤配置
+ */
+export function updateMediaFlowFilter(data) {
+  return request({
+    url: '/track/admin/media-flow-filter',
+    method: 'put',
+    data
+  })
+}
+
+/**
+ * 删除媒体流量过滤配置
+ */
+export function removeMediaFlowFilter(id) {
+  return request({
+    url: `/track/admin/media-flow-filter/${id}`,
+    method: 'delete'
+  })
+}
+
+/**
  * 查询媒体曝光补充配置列表
  */
 export function pageListAppShowDataSupply(data) {
