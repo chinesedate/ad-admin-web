@@ -25,6 +25,13 @@ export const menus = [
         path: '/budget_report',
         permission: 'ad_data:list',
         prefixes: ['/budget_report']
+      },
+      {
+        index: 'action-raw-log',
+        title: '回传日志',
+        path: '/action_raw_log',
+        permission: 'ad_data:list',
+        prefixes: ['/action_raw_log']
       }
     ]
   },

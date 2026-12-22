@@ -435,3 +435,27 @@ export function deleteBudgetReportAlert(data) {
     data
   })
 }
+
+export function pageListActionRawLog(data) {
+  return request({
+    url: '/track/admin/action-raw-log-list',
+    method: 'post',
+    data
+  })
+}
+
+export function fetchActionRawLogUrl(data) {
+  return request({
+    url: '/track/admin/action-raw-log-url',
+    method: 'post',
+    data
+  })
+}
+
+export function fetchActionRawLogOptions(data) {
+  return request({
+    url: '/track/admin/action-raw-log-options',
+    method: 'post',
+    data
+  })
+}

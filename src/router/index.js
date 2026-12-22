@@ -74,6 +74,24 @@ const routes = [
     }
   },
   {
+    path: '/action_raw_log',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'ActionRawLog',
+        component: () => import('@/views/ad/action_raw_log.vue')
+      }
+    ],
+    props: {
+      menuIndex: 'action-raw-log'
+    },
+    meta: {
+      title: '回传日志',
+      permission: 'ad_data:list'
+    }
+  },
+  {
     path: '/honor_supplement',
     component: Layout,
     children: [

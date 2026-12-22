@@ -182,7 +182,7 @@ export default {
       app_id: [],
       ad_type: [],
       code: [],
-      ad_status: [],
+      ad_status: [-1],
       hour_options: [],
       channel_options: [],
       customer_options: [],
