@@ -273,6 +273,24 @@ const routes = [
     }
   },
   {
+    path: '/media_flow_filter_list',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'MediaFlowFilterList',
+        component: () => import('@/views/ad/media_flow_filter_list.vue')
+      }
+    ],
+    props: {
+      menuIndex: 'media-flow-filter-list'
+    },
+    meta: {
+      title: '流量过滤',
+      permission: 'flow:list'
+    }
+  },
+  {
     path: '/app_show_data_supply_list',
     component: Layout,
     children: [

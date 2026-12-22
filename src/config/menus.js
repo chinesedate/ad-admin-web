@@ -120,6 +120,13 @@ export const menus = [
         prefixes: ['/app_show_data_supply_list']
       },
       {
+        index: 'media-flow-filter-list',
+        title: '流量过滤',
+        path: '/media_flow_filter_list',
+        permission: 'flow:list',
+        prefixes: ['/media_flow_filter_list']
+      },
+      {
         index: 'honor-supplement',
         title: '荣耀补回传',
         path: '/honor_supplement',
