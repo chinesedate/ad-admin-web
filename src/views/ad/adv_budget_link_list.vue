@@ -417,6 +417,7 @@
           xuchao2: '不填则按点击链接 offer_id',
           xuchao3: '不填则按点击链接 ckey',
           yanxin: '不填则按点击链接 tf_id',
+          bytedance: '不填则按点击链接 surl_token',
           keshuo2: '不填则按点击链接 channel_id',
           xuri: '不填则按点击链接 channel',
           youdao: '不填则按点击链接 aid',
@@ -438,6 +439,9 @@
         }
         if (this.form.channel_code === 'fuyao') {
           return '可粘贴点击链接识别 orderId；不填则保存时按 orderId 生成'
+        }
+        if (this.form.channel_code === 'bytedance') {
+          return '粘贴字节 UG 点击监测链接，需包含 ad_platform 和 surl_token'
         }
         return '保存后将按预算媒体中配置的链接参数校验并解析'
       },
@@ -749,6 +753,19 @@
         }
         this.form.link_code = ckey
       },
+      syncBytedanceLinkCode() {
+        if (this.form.channel_code !== 'bytedance') {
+          return
+        }
+        if ((this.form.link_code || '').trim()) {
+          return
+        }
+        const token = this.extractQueryParam(this.form.click_link, 'surl_token')
+        if (!token || this.isLinkMacro(token) || (token.startsWith('{') && token.endsWith('}'))) {
+          return
+        }
+        this.form.link_code = token
+      },
       syncYanxinLinkCode() {
         if (this.form.channel_code !== 'yanxin') {
           return
@@ -907,6 +924,7 @@
         this.syncXuchao2LinkCode()
         this.syncXuchao3LinkCode()
         this.syncYanxinLinkCode()
+        this.syncBytedanceLinkCode()
         this.syncKeshuo2LinkCode()
         this.syncXuriLinkCode()
         this.syncYoudaoLinkCode()
