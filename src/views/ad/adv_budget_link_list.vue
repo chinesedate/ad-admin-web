@@ -346,6 +346,23 @@
                   return
                 }
               }
+              if (this.form.channel_code === 'jinyu') {
+                const raw = (value || '').trim()
+                if (!raw) {
+                  callback(new Error('请粘贴瑾娱点击监测链接'))
+                  return
+                }
+                const adId = this.extractQueryParam(raw, 'adId')
+                const mediaId = this.extractQueryParam(raw, 'mediaId')
+                if (!adId || this.isLinkMacro(adId)) {
+                  callback(new Error('链接中须包含 adId'))
+                  return
+                }
+                if (!mediaId || this.isLinkMacro(mediaId)) {
+                  callback(new Error('链接中须包含 mediaId'))
+                  return
+                }
+              }
               callback()
             },
             trigger: 'blur'
@@ -397,6 +414,7 @@
           heimi: '不填则按 channel_pkg 或 did',
           juxin: '不填则按 campaign_id',
           fuyao: '不填则按 orderId',
+          jinyu: '不填则按 adId',
           ainian: '不填则按 channel_pkg 或 oid',
           juedui: '不填则按 channel_pkg 或 mainsn__channel_id',
           doujing: '不填则按 djMtId 或 djMtId__djPt',
@@ -443,6 +461,9 @@
         if (this.form.channel_code === 'bytedance') {
           return '粘贴字节 UG 点击监测链接，需包含 ad_platform 和 surl_token'
         }
+        if (this.form.channel_code === 'jinyu') {
+          return '粘贴瑾娱点击监测链接，需包含 adId 和 mediaId'
+        }
         return '保存后将按预算媒体中配置的链接参数校验并解析'
       },
       showLinkPlaceholder() {
@@ -451,6 +472,9 @@
         }
         if (this.form.channel_code === 'fuyao') {
           return '保存时按 orderId 生成 GET 曝光地址'
+        }
+        if (this.form.channel_code === 'jinyu') {
+          return '粘贴瑾娱曝光监测链接，需包含 adId 和 mediaId'
         }
         return '选填'
       }
@@ -909,9 +933,22 @@
           this.form.link_code = oid
         }
       },
+      syncJinyuLinkCode() {
+        if (this.form.channel_code !== 'jinyu') {
+          return
+        }
+        if ((this.form.link_code || '').trim()) {
+          return
+        }
+        const adId = this.extractQueryParam(this.form.click_link, 'adId')
+        if (adId && !this.isLinkMacro(adId)) {
+          this.form.link_code = adId
+        }
+      },
       syncDerivedLinkCode() {
         this.syncShirui2LinkCode()
         this.syncAinianLinkCode()
+        this.syncJinyuLinkCode()
         this.syncNingzhiLinkCode()
         this.syncSoulLinkCode()
         this.syncTaquLinkCode()
