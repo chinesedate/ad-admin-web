@@ -92,6 +92,22 @@
               </el-tag>
             </template>
           </el-table-column>
+          <el-table-column prop="is_extra_show" label="默认曝光" min-width="100" align="center">
+            <template #default="scope">
+              <el-tag
+                  v-if="Number(scope.row.is_extra_show) === 1"
+                  type="success"
+                  size="small"
+                  effect="light">开启
+              </el-tag>
+              <el-tag
+                  v-else
+                  type="info"
+                  size="small"
+                  effect="light">关闭
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="生效日期" min-width="200" align="center">
             <template #default="scope">
               <el-tag
@@ -199,6 +215,13 @@
             <el-radio :label="1">关闭</el-radio>
           </el-radio-group>
         </el-form-item>
+        <el-form-item label="默认曝光：" prop="is_extra_show">
+          <el-radio-group v-model="form.is_extra_show">
+            <el-radio :label="1">开启</el-radio>
+            <el-radio :label="0">关闭</el-radio>
+          </el-radio-group>
+          <div class="form-item-tip">开启后曝光记录曝光信息，点击缺少曝光时先默认上报一次曝光</div>
+        </el-form-item>
         <el-form-item label="生效日期：" prop="date_range">
           <el-date-picker
               v-model="form.date_range"
@@ -278,6 +301,7 @@ export default {
         flow_allocate_order: 0,
         alert_ratio: 80,
         is_active: 0,
+        is_extra_show: 0,
         date_range: [],
         note_info: ''
       },
@@ -308,6 +332,7 @@ export default {
           }
         ],
         is_active: [{required: true, message: '请选择状态', trigger: 'change'}],
+        is_extra_show: [{required: true, message: '请选择默认曝光开关', trigger: 'change'}],
         // daterange 绑定的是数组，必须声明 type: 'array'，否则空数组会被 required 判为已填
         date_range: [{required: true, type: 'array', message: '请选择生效日期', trigger: ['blur', 'change']}]
       }
@@ -387,6 +412,7 @@ export default {
         flow_allocate_order: 0,
         alert_ratio: 80,
         is_active: 0,
+        is_extra_show: 0,
         date_range: [],
         note_info: ''
       }
@@ -411,6 +437,7 @@ export default {
         flow_allocate_order: Number(row.flow_allocate_order) || 0,
         alert_ratio: row.alert_ratio == null ? 80 : Number(row.alert_ratio),
         is_active: row.is_active == null ? 0 : Number(row.is_active),
+        is_extra_show: row.is_extra_show == null ? 0 : Number(row.is_extra_show),
         date_range: (row.start_date && row.end_date) ? [row.start_date, row.end_date] : [],
         note_info: row.note_info || ''
       }
@@ -447,6 +474,7 @@ export default {
         flow_allocate_order: Number(form.flow_allocate_order) || 0,
         alert_ratio: Number(form.alert_ratio) || 80,
         is_active: Number(form.is_active),
+        is_extra_show: Number(form.is_extra_show) || 0,
         start_date: dateRange[0] || undefined,
         end_date: dateRange[1] || undefined,
         note_info: form.note_info
