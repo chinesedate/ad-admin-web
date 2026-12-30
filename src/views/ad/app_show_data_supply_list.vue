@@ -56,7 +56,38 @@
               {{ scope.row.app_id || '—' }}
             </template>
           </el-table-column>
-          <el-table-column prop="per_num" label="每次补充数量" min-width="110" align="center" show-overflow-tooltip/>
+          <el-table-column prop="per_num" label="每次补充数量" min-width="110" align="center" show-overflow-tooltip>
+            <template #default="scope">
+              <el-tag
+                  v-if="Number(scope.row.is_dynamic) === 1"
+                  type="warning"
+                  size="small"
+                  effect="plain">动态计算
+              </el-tag>
+              <span v-else>{{ Number(scope.row.per_num) || 0 }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="is_dynamic" label="动态补充" min-width="90" align="center">
+            <template #default="scope">
+              <el-tag
+                  v-if="Number(scope.row.is_dynamic) === 1"
+                  type="success"
+                  size="small"
+                  effect="light">开启
+              </el-tag>
+              <el-tag
+                  v-else
+                  type="info"
+                  size="small"
+                  effect="light">关闭
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="today_click_count" label="今日点击数" min-width="110" align="center">
+            <template #default="scope">
+              {{ Number(scope.row.today_click_count) || 0 }}
+            </template>
+          </el-table-column>
           <el-table-column prop="today_show_count" label="今日曝光数" min-width="110" align="center">
             <template #default="scope">
               {{ Number(scope.row.today_show_count) || 0 }}
@@ -147,8 +178,23 @@
         <el-form-item label="应用ID：" prop="app_id">
           <el-input v-model="form.app_id" maxlength="100" placeholder="请输入应用ID"/>
         </el-form-item>
+        <el-form-item label="动态补充：" prop="is_dynamic">
+          <el-radio-group v-model="form.is_dynamic">
+            <el-radio :label="0">关闭</el-radio>
+            <el-radio :label="1">开启</el-radio>
+          </el-radio-group>
+          <div v-if="Number(form.is_dynamic) === 1" class="dynamic-supply-tip">
+            开启动态补充后，每次补充数量按规则动态计算
+          </div>
+        </el-form-item>
         <el-form-item label="每次补充数量：" prop="per_num">
-          <el-input-number v-model="form.per_num" :min="0" :precision="0" style="width: 180px"/>
+          <el-input-number
+              v-model="form.per_num"
+              :min="0"
+              :precision="0"
+              :disabled="Number(form.is_dynamic) === 1"
+              style="width: 180px"/>
+          <span v-if="Number(form.is_dynamic) === 1" class="per-num-disabled-tip">动态补充开启时该配置不生效</span>
         </el-form-item>
         <el-form-item label="状态：" prop="is_active">
           <el-radio-group v-model="form.is_active">
@@ -214,6 +260,7 @@ export default {
         customer_id: '',
         app_id: '',
         per_num: 0,
+        is_dynamic: 0,
         is_active: 0,
         date_range: [],
         note_info: ''
@@ -291,6 +338,7 @@ export default {
         customer_id: '',
         app_id: '',
         per_num: 0,
+        is_dynamic: 0,
         is_active: 0,
         date_range: [],
         note_info: ''
@@ -311,6 +359,7 @@ export default {
         customer_id: row.customer_id || '',
         app_id: row.app_id || '',
         per_num: Number(row.per_num) || 0,
+        is_dynamic: Number(row.is_dynamic) === 1 ? 1 : 0,
         is_active: row.is_active == null ? 0 : Number(row.is_active),
         date_range: (row.start_date && row.end_date) ? [row.start_date, row.end_date] : [],
         note_info: row.note_info || ''
@@ -343,6 +392,7 @@ export default {
         customer_id: form.customer_id,
         app_id: form.app_id,
         per_num: Number(form.per_num) || 0,
+        is_dynamic: Number(form.is_dynamic) === 1 ? 1 : 0,
         is_active: Number(form.is_active),
         start_date: dateRange[0] || undefined,
         end_date: dateRange[1] || undefined,
@@ -425,6 +475,20 @@ export default {
 
 .adv-link-operate-button {
   margin-right: 6px;
+}
+
+.dynamic-supply-tip {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #909399;
+}
+
+.per-num-disabled-tip {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #909399;
 }
 
 .adv-media-table {
